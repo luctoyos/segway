@@ -1,0 +1,44 @@
+% 21/10/2026 - Segway v1.0
+
+close all;
+clear;
+clc;
+pkg load control;
+
+s=tf('s');
+
+% Variables
+Leq = (0.3e-3)/2; %De un motor parecido segun ChatGPT16*pi/. Divide 2 por ser el paralelo
+Req = 2; %Medida sobre los dos motores en paralelo.
+kb = (1.545-0.094*(Req*2))/6.62; %(Ea-R_unmotor*I)/w. El omega fue medido por vueltas en un lapso de tiempo
+kt = 7; %Todo lo que sea 7 todavía no fue calculado.
+J_eje = 0; %Prácticamente despreciable en comparación a la rueda.
+J_ruedas = 7; %Primero calcular masa y luego aplicar J de disco sólido.
+B_eje = 7; %Dificil de calcular, pro claramente es alto.
+m_ruedas = 7; %Pesar en balanza.
+m_pend = 7; %Pesar en balanza.
+l_pend = 7; %Medir
+r_ruedas = 7; %Medir
+
+
+
+sys_ol = kt/((Leq*s+Req)*((J_eje+J_ruedas)*s^2+B_eje*s+r_ruedas^2*s^2*(m_ruedas + m_pend)+r_ruedas*m_pend*l_pend*s^2)+kb*kt*s)
+p_ol = pole(sys_ol);
+
+rlocus(sys_ol)
+
+B = 7/0.1564;
+PO = -0.003652; %Como para planta integradora (tipo 1) el escalón siempre tiene ess = 0, busco un kp tal que sea crítico, así no oscila y tengo rápida respuesta.
+kp = abs((PO-p_ol(1))*(PO-p_ol(2))*(PO-p_ol(3))/B);
+sys_cl = kp*sys_ol/(1+kp*sys_ol);
+sys_cl = minreal(sys_cl);
+
+figure
+t = [0:10:10000];
+input = ones(size(t));
+[y,x] = lsim(sys_cl,input,t);
+plot(x,y)
+hold on
+[y,x] = lsim(sys_cl,input,t);
+plot(x,y)
+grid on
